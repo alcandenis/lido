@@ -3537,8 +3537,8 @@ const aband=biblioteca.filter(l=>statusDe(l)==='abandonado').length;
 ctx.save();ctx.shadowColor='rgba(0,0,0,.85)';ctx.shadowBlur=14;
 ctx.fillStyle='rgba(255,255,255,.2)';ctx.fillRect(W/2-300,1440,600,2);
 let yi=1492;
-linhaInfoStory(ctx,W,yi,String(totalLivros),totalLivros===1?'livro lido no total':'livros lidos no total');yi+=52;
-linhaInfoStory(ctx,W,yi,totalPaginas.toLocaleString('pt-BR'),totalPaginas===1?'página lida no total':'páginas lidas no total');yi+=52;
+linhaInfoStory(ctx,W,yi,String(totalLivros),totalLivros===1?'livro lido':'livros lidos');yi+=52;
+linhaInfoStory(ctx,W,yi,totalPaginas.toLocaleString('pt-BR'),totalPaginas===1?'página lida':'páginas lidas');yi+=52;
 const melhor=mesDestaqueAno(doAno);
 if(melhor){
 const det=detalheMesDestaque(melhor);
@@ -3550,7 +3550,7 @@ const tf=cortarLinha(ctx,fav.titulo||'',W-120-300);
 linhaInfoStory(ctx,W,yi,tf,'favoritado',COR_FAV);yi+=52;
 }
 if(aband>0)linhaInfoStory(ctx,W,yi,String(aband),aband===1?'abandonado':'abandonados');
-else linhaInfoStory(ctx,W,yi,'','Nenhum abandonado');
+else linhaInfoStory(ctx,W,yi,'','Nenhum livro abandonado');
 ctx.restore();
 
 /* Rodapé */
