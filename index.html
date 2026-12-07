@@ -687,6 +687,44 @@ textarea{
 .reg-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:10.5rem}
 .reg-chip:active{background:rgba(255,255,255,.16)}
 </style>
+<style>
+/* Styles for the starter page. They only apply to its own classes. */
+.hello-page {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: #f5f2ed;
+  color: #1b1817;
+}
+
+.hello-card {
+  max-width: 28rem;
+  margin: 1.5rem;
+  padding: 2rem;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
+}
+
+.hello-card h1 {
+  margin-top: 0;
+  color: #c2560c;
+}
+
+.hello-card button {
+  padding: 0.6rem 1.2rem;
+  border: 0;
+  border-radius: 8px;
+  background: #fe9615;
+  color: #1b1817;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+</style>
 </head>
 <body class="h-full relative select-none">
 <div id="bg-layer-a" class="bg-layer z-0" style="opacity:1"></div>
@@ -3305,19 +3343,55 @@ salvarLocal();sairSelecao();renderizarFeed();
 /* story */
 const _imgCache={};
 function _tentarImg(url,cors){return new Promise(res=>{const im=new Image();if(cors)im.crossOrigin='anonymous';let fim=false;const f=v=>{if(!fim){fim=true;res(v)}};im.onload=()=>f(im);im.onerror=()=>f(null);setTimeout(()=>f(null),6000);im.src=url})}
+/* ===== Capas nos stories: carregamento seguro (CORS) ===== */
+let storyRefazer=null,storySemCapa=false;
+/* canvas contaminado por uma capa sem CORS fica bloqueado para sempre: cada story usa um canvas novo */
+function novoCanvasStory(){const c=$('story-canvas');if(c&&c.parentNode){const n=c.cloneNode(false);c.parentNode.replaceChild(n,c)}}
+function _comBuster(u){return u+(u.indexOf('?')<0?'?':'&')+'_lili='+Date.now()}
+async function _imgViaFetch(u){
+try{
+const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),9000);
+const r=await fetch(u,{mode:'cors',credentials:'omit',cache:'no-store',signal:ctl.signal});
+clearTimeout(t);
+if(!r.ok)return null;
+const b=await r.blob();
+if(!b||b.size<200)return null;
+return await _tentarImg(URL.createObjectURL(b),false);
+}catch(e){return null}
+}
 async function carregarImg(url){
 if(!url)return null;
 if(_imgCache[url])return _imgCache[url];
 let im=null;
 if(/^(data|blob):/.test(url))im=await _tentarImg(url,false);
 else{
-im=await _tentarImg(url,true);
-if(!im)im=await _tentarImg('https://images.weserv.nl/?url='+encodeURIComponent(url.replace(/^https?:\/\//,''))+'&w=900',true);
-if(!im)im=await _tentarImg(url,false);
+const sem=url.replace(/^https?:\/\//,'');
+const prox=['https://wsrv.nl/?url=','https://images.weserv.nl/?url='].map(p=>p+encodeURIComponent(sem)+'&w=900');
+im=await _imgViaFetch(_comBuster(url));
+for(let i=0;!im&&i<prox.length;i++)im=await _imgViaFetch(_comBuster(prox[i]));
+if(!im)im=await _tentarImg(_comBuster(url),true);
+if(!im)im=await _tentarImg(prox[0],true);
+if(!im){
+if(storySemCapa)return null;
+return await _tentarImg(url,false);
+}
 }
 if(im)_imgCache[url]=im;
 return im;
 }
+async function baixarImagemStory(){
+if(!storyBlob&&storyRefazer){
+storySemCapa=true;novoCanvasStory();
+try{await storyRefazer()}catch(e){}
+storySemCapa=false;
+if(storyBlob)aviso('A capa não permitiu exportar. Gerei o story sem a imagem dela.');
+}
+if(!storyBlob)return aviso('Não deu pra gerar a imagem.');
+await baixarArquivo(storyBlob,`${storyNome}_${Date.now()}.png`,'image/png');
+}
+async function abrirInstaModal(id){const l=biblioteca.find(x=>x.id===id);if(!l)return;storyBlob=null;novoCanvasStory();storyRefazer=()=>renderizarStory(l);$('insta-modal').classList.remove('hidden');await renderizarStory(l)}
+async function abrirInstaModalStats(ano){storyBlob=null;novoCanvasStory();storyRefazer=()=>renderizarStoryStats(ano);$('insta-modal').classList.remove('hidden');await renderizarStoryStats(ano)}
+async function abrirInstaModalKindle(id){const k=notasKindle.find(x=>x.id===id);if(!k)return;storyBlob=null;novoCanvasStory();storyRefazer=()=>renderizarStoryKindle(k);$('insta-modal').classList.remove('hidden');await renderizarStoryKindle(k)}
 
 function quebrarTexto(ctx,texto,largura){
 const lin=[];let at='';
@@ -3580,8 +3654,6 @@ ctx.fillText(label.toUpperCase(),x+w/2,y+h*.84);
 ctx.restore();
 }
 
-async function abrirInstaModal(id){const l=biblioteca.find(x=>x.id===id);if(!l)return;storyBlob=null;$('insta-modal').classList.remove('hidden');await renderizarStory(l)}
-async function abrirInstaModalStats(ano){storyBlob=null;$('insta-modal').classList.remove('hidden');await renderizarStoryStats(ano)}
 
 async function renderizarStoryKindle(k){
 storyNome='story_kindle';
@@ -3620,9 +3692,7 @@ ctx.restore();
 desenharRodapeStory(ctx,W);
 try{storyBlob=await new Promise(r=>$('story-canvas').toBlob(r,'image/png'))}catch(e){storyBlob=null}
 }
-async function abrirInstaModalKindle(id){const k=notasKindle.find(x=>x.id===id);if(!k)return;storyBlob=null;$('insta-modal').classList.remove('hidden');await renderizarStoryKindle(k)}
 function fecharInstaModal(){$('insta-modal').classList.add('hidden')}
-async function baixarImagemStory(){if(!storyBlob)return aviso('Não deu pra gerar a imagem. A capa bloqueou o download.');await baixarArquivo(storyBlob,`${storyNome}_${Date.now()}.png`,'image/png')}
 
 /* arquivos */
 try{if(window.claude&&claude.use)claude.use('downloads').then(d=>{dlCap=d}).catch(()=>{})}catch(e){}
