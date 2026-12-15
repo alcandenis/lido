@@ -3566,29 +3566,29 @@ desenharFundoOsStory(ctx,W,H);
 const nt=l=>parseFloat(l.nota)||0;
 const doAno=biblioteca.filter(l=>{const p=parseData(l.data_fim);return statusDe(l)==='lido'&&p&&p.a===ano});
 const fav=doAno.find(l=>l.favorito)||null;
-const top3=doAno.filter(l=>nt(l)>0&&l!==fav).sort((a,b)=>nt(b)-nt(a)||dataFimNum(b.data_fim)-dataFimNum(a.data_fim)||String(a.titulo||'').localeCompare(String(b.titulo||''),'pt-BR')).slice(0,3);
-const topImgs=await Promise.all(top3.map(l=>carregarImg(l.capa)));
+const top5=doAno.filter(l=>nt(l)>0&&l!==fav).sort((a,b)=>nt(b)-nt(a)||dataFimNum(b.data_fim)-dataFimNum(a.data_fim)||String(a.titulo||'').localeCompare(String(b.titulo||''),'pt-BR')).slice(0,5);
+const topImgs=await Promise.all(top5.slice(0,3).map(l=>carregarImg(l.capa)));
 
 ctx.textBaseline='alphabetic';
 desenharTituloGlass(ctx,W,'LEITURAS DE '+ano,335);
 ctx.save();ctx.shadowColor='rgba(0,0,0,.75)';ctx.shadowBlur=16;ctx.textAlign='center';
-if(top3.length){
+if(top5.length){
 ctx.font='800 38px "Inter",sans-serif';ctx.fillStyle='#FACC15';
 if(ctx.letterSpacing!==undefined)ctx.letterSpacing='8px';
-ctx.fillText('TOP '+top3.length,W/2,398);
+ctx.fillText('TOP '+top5.length,W/2,398);
 }
 if(ctx.letterSpacing!==undefined)ctx.letterSpacing='0px';
 ctx.restore();
 
 /* Capas empilhadas: a 1ª na frente, as outras aparecem por trás, à direita */
-const cw=480,ch=720,peek1=160,peek2=150,bw=cw+peek1+peek2,x0=(W-bw)/2,yc=470;
-if(top3.length){
+const cw=440,ch=660,peek1=165,peek2=150,bw=cw+peek1+peek2,x0=(W-bw)/2,yc=450;
+if(top5.length){
 const pos=[x0,x0+peek1,x0+peek1+peek2];
-for(let i=top3.length-1;i>=0;i--)desenharCapaStory(ctx,topImgs[i],top3[i],pos[i],yc,cw,ch,i===0?0:i===1?.25:.45);
+for(let i=Math.min(3,top5.length)-1;i>=0;i--)desenharCapaStory(ctx,topImgs[i],top5[i],pos[i],yc,cw,ch,i===0?0:i===1?.25:.45);
 /* Lista: 1 - título - estrelas */
 ctx.save();ctx.shadowColor='rgba(0,0,0,.85)';ctx.shadowBlur=14;
-top3.forEach((l,i)=>{
-const y=1262+i*66;
+top5.forEach((l,i)=>{
+const y=1170+i*56;
 ctx.textAlign='left';ctx.font='800 38px "Inter",sans-serif';ctx.fillStyle='#FACC15';ctx.fillText(String(i+1),x0,y);
 ctx.font='600 34px "Inter",sans-serif';ctx.fillStyle='#ffffff';ctx.fillText(cortarLinha(ctx,l.titulo||'',bw-56-190),x0+56,y);
 const n=nt(l),r=15,sg=34,s0=x0+bw-r-sg*4,sy=y-12;
@@ -3609,7 +3609,7 @@ const totalLivros=doAno.length;
 const totalPaginas=doAno.reduce((s,l)=>s+Math.max(0,parseInt(l.paginas,10)||0),0);
 const aband=biblioteca.filter(l=>statusDe(l)==='abandonado').length;
 ctx.save();ctx.shadowColor='rgba(0,0,0,.85)';ctx.shadowBlur=14;
-ctx.fillStyle='rgba(255,255,255,.2)';ctx.fillRect(W/2-300,1440,600,2);
+ctx.fillStyle='rgba(255,255,255,.2)';ctx.fillRect(W/2-300,1430,600,2);
 let yi=1492;
 linhaInfoStory(ctx,W,yi,String(totalLivros),totalLivros===1?'livro lido':'livros lidos');yi+=52;
 linhaInfoStory(ctx,W,yi,totalPaginas.toLocaleString('pt-BR'),totalPaginas===1?'página lida':'páginas lidas');yi+=52;
