@@ -724,6 +724,28 @@ textarea{
   cursor: pointer;
 }
 
+
+/* Dock: pílula de abas + botão + separado (mesmo vidro) */
+.dock-wrap{align-items:center;gap:.6rem}
+.dock-glass{gap:.35rem;padding:.45rem .65rem}
+.dock-tab{width:3.1rem}
+.dock-add-solo{display:flex;align-items:center}
+.dock-wrap .dock-add-solo .dock-add,
+.dock-wrap .dock-add-solo .dock-add:hover,
+.dock-wrap .dock-add-solo .dock-add:focus,
+.dock-wrap .dock-add-solo .dock-add:focus-visible{
+  width:4rem!important;height:calc(4rem + 2px)!important;min-width:4rem!important;margin:0!important;
+  border-radius:1.8rem!important;display:flex;align-items:center;justify-content:center;
+  color:#FACC15!important;outline:none!important;filter:none!important;
+  background:rgba(0,0,0,.03)!important;border:1px solid rgba(255,255,255,.04)!important;
+  -webkit-backdrop-filter:blur(10px) saturate(1.8) brightness(1)!important;
+  backdrop-filter:blur(10px) saturate(1.8) brightness(1)!important;
+  box-shadow:0 0 0 1px rgba(0,0,0,.5),inset 1.5px 1.5px 1px -.5px rgba(255,255,255,.2),inset -1.5px -1.5px 1px -.5px rgba(255,255,255,.08),inset 0 0 18px rgba(255,255,255,.03),0 8px 28px rgba(0,0,0,.35)!important;
+  transform:none;transition:transform .2s;-webkit-tap-highlight-color:transparent;
+}
+.dock-wrap .dock-add-solo .dock-add:active{transform:scale(.92)!important}
+.dock-wrap .dock-add-solo .dock-add svg{width:1.8rem!important;height:1.8rem!important}
+@media (prefers-reduced-transparency:reduce){.dock-wrap .dock-add-solo .dock-add{background:rgba(30,30,30,.92)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
 </style>
 </head>
 <body class="h-full relative select-none">
@@ -801,10 +823,13 @@ textarea{
 <div class="dock-glass pointer-events-auto">
 <button onclick="mudarAba('inicio')" id="btn-tab-inicio" class="dock-tab" title="Início" aria-label="Início"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg></button>
 <button onclick="abrirTextosDock()" id="btn-tab-todos" class="dock-tab" title="Textos" aria-label="Textos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6h14M5 10h14M5 14h14M5 18h8"/></svg></button>
-<button id="dock-add-button" onclick="alternarNovaPassagemDock()" class="dock-add" title="Nova passagem" aria-label="Abrir Nova passagem"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path id="dock-add-icon-path" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.75" d="M12 5v14m7-7H5"/></svg></button>
 <button onclick="abrirNotasDock()" id="btn-tab-notas" class="dock-tab" title="Notas" aria-label="Notas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.4 2.6a1.5 1.5 0 0 1 3 3l-9 9a2 2 0 0 1-.85.5l-2.87.84a.5.5 0 0 1-.62-.62l.84-2.87a2 2 0 0 1 .5-.85z"/></svg></button>
 <button onclick="mudarAba('lidos')" id="btn-tab-lidos" class="dock-tab" title="Lidos" aria-label="Lidos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2.5 10.5 9.8M17 2.5 13.5 9.8"/><circle cx="12" cy="15" r="5.5"/></svg></button>
-</div></div>
+</div>
+<div class="dock-add-solo pointer-events-auto">
+<button id="dock-add-button" onclick="alternarNovaPassagemDock()" class="dock-add" title="Nova passagem" aria-label="Abrir Nova passagem"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path id="dock-add-icon-path" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.75" d="M12 5v14m7-7H5"/></svg></button>
+</div>
+</div>
 </nav>
 
 <div id="modal-registro" class="frosted-modal-container registro-card-view fixed inset-0 z-50 flex items-center justify-center p-4 hidden">
