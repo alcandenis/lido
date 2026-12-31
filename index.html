@@ -1002,6 +1002,8 @@ textarea{
 
 <div id="modal-kindle" class="frosted-modal-container fixed inset-0 z-50 flex items-center justify-center p-4 hidden" onclick="if(event.target===this)fecharKindle()"><div class="frosted-modal w-full max-w-sm p-6 shadow-2xl space-y-4 text-center"><h2 class="text-lg font-bold text-white">Importar do Kindle</h2><p class="text-sm text-gray-200 leading-relaxed">Conecte seu Kindle via Cabo USB e selecione o arquivo no armazenamento do e-reader.</p><p class="text-xs text-gray-400">Procure por My Clippings.txt, na pasta documents.</p><div class="flex gap-2"><button onclick="fecharKindle()" class="flex-1 py-2.5 rounded-lg bg-white/10 text-white text-xs hover:bg-white/20">Cancelar</button><label for="kindle-file-input" class="flex-1 py-2.5 rounded-lg bg-white text-[#000000] text-xs font-semibold text-center cursor-pointer hover:bg-gray-200">Selecionar arquivo</label></div></div></div>
 
+<div id="modal-meta-grafico" class="frosted-modal-container fixed inset-0 z-50 flex items-center justify-center p-4 hidden" onclick="if(event.target===this)fecharMetaGrafico()"><div id="meta-grafico-conteudo" class="frosted-modal w-full max-w-md p-5 shadow-2xl space-y-3"></div></div>
+
 <div id="modal-meta" class="frosted-modal-container fixed inset-0 z-50 flex items-center justify-center p-4 hidden" onclick="if(event.target===this)fecharMeta()"><div class="frosted-modal w-full max-w-xs p-6 shadow-2xl space-y-4 text-center"><h2 class="text-lg font-bold text-white">Meta de leitura · <span id="meta-ano"></span></h2><p class="text-sm text-gray-300">Quantos livros você quer ler no ano?</p><input type="number" id="meta-input" min="1" max="999" inputmode="numeric" placeholder="Ex.: 20" onkeydown="if(event.key==='Enter')salvarMeta()" class="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-center text-lg text-white placeholder-gray-500 focus:outline-none focus:border-gold-400"><div class="flex gap-2"><button type="button" onclick="fecharMeta()" class="flex-1 py-2.5 rounded-lg bg-white/10 text-white text-xs hover:bg-white/20">Cancelar</button><button type="button" onclick="salvarMeta()" class="flex-1 py-2.5 rounded-lg btn-gold-degrade text-xs">Salvar</button></div><button type="button" id="meta-remover" onclick="removerMeta()" class="hidden text-xs text-gray-400 underline underline-offset-4">Remover meta</button></div></div>
 
 <div id="modal-importar-inicio" class="frosted-modal-container fixed inset-0 z-50 flex items-center justify-center p-4 hidden" onclick="if(event.target===this)fecharImportarInicio()"><div class="frosted-modal w-full max-w-sm p-6 shadow-2xl space-y-3 text-center"><h2 class="text-lg font-bold text-white">Importar histórico</h2><p class="text-sm text-gray-200 leading-relaxed">Traga o que você já tem.</p><button type="button" onclick="fecharImportarInicio();$('csv-file-input').click()" class="w-full py-2.5 rounded-lg bg-white text-[#000000] text-xs font-semibold hover:bg-gray-200">Backup do Lili (CSV ou JSON)</button><button type="button" onclick="fecharImportarInicio();$('modal-kindle').classList.remove('hidden')" class="w-full py-2.5 rounded-lg bg-white/10 text-white text-xs hover:bg-white/20">Marcadores do Kindle</button><button type="button" onclick="fecharImportarInicio()" class="w-full py-2 text-xs text-gray-400">Cancelar</button></div></div>
@@ -2031,23 +2033,64 @@ function lidosNoAno(a){return biblioteca.filter(l=>{if(statusDe(l)!=='lido')retu
 let metaAnoEdit=0;
 function abrirMeta(ano){metaAnoEdit=ano;const m=metaAno(ano);$('meta-ano').textContent=ano;$('meta-input').value=m||'';$('meta-remover').classList.toggle('hidden',!m);$('modal-meta').classList.remove('hidden');setTimeout(()=>$('meta-input').focus(),60)}
 function fecharMeta(){$('modal-meta').classList.add('hidden')}
-function gravarMeta(ano,v){const m=lerMetas();if(v>0)m[ano]=v;else delete m[ano];lsSet('lido_meta',JSON.stringify(m));tocar('cfg');lsSet('lido_sujo','1');agendarSync();renderizarFeed()}
+function salvarMetas(m){lsSet('lido_meta',JSON.stringify(m));tocar('cfg');lsSet('lido_sujo','1');agendarSync();renderizarFeed()}
+function gravarMeta(ano,v){const m=lerMetas();delete m['o'+ano];if(v>0)m[ano]=v;else delete m[ano];salvarMetas(m)}
+function metaOculta(a){return !!lerMetas()['o'+a]}
+function definirMetaOculta(a,oculta){const m=lerMetas();if(oculta)m['o'+a]=1;else delete m['o'+a];salvarMetas(m)}
+function ocultarMetaInicio(a){definirMetaOculta(a,true);aviso('Card removido do Início. Para mostrar de novo, abra a meta em Estatísticas.')}
+function alternarMetaInicio(a){const o=metaOculta(a);definirMetaOculta(a,!o);fecharMetaGrafico();aviso(o?'Card de volta ao Início.':'Card removido do Início.')}
 function salvarMeta(){const v=parseInt($('meta-input').value,10);if(!(v>0))return aviso('Informe um número maior que zero.');gravarMeta(metaAnoEdit,Math.min(v,999));fecharMeta();aviso('Meta salva.')}
 function removerMeta(){gravarMeta(metaAnoEdit,0);fecharMeta();aviso('Meta removida.')}
 function htmlMetaStats(ano){
 const meta=metaAno(ano),n=lidosNoAno(ano);
-let corpo;
-if(meta>0){
-const pc=Math.min(100,Math.round(n/meta*100)),falta=Math.max(0,meta-n);
-corpo=`<div class="flex items-baseline justify-between gap-3"><span class="text-white text-lg font-bold tabular-nums">${n} <span class="text-sm text-gray-400 font-normal">de ${meta} livros</span></span><span class="text-xs ${falta?'text-gray-300':'text-gold-400 font-semibold'}">${falta?'faltam '+falta:'Meta batida!'}</span></div><div class="stats-track"><div class="h-full rounded-full" style="width:${pc}%;background:linear-gradient(90deg,#FACC15,#FB923C)"></div></div><button type="button" onclick="abrirMeta(${ano})" class="btn-card">Editar meta</button>`;
-}else corpo=`<p class="text-xs text-gray-400">Defina quantos livros quer ler em ${ano}.</p><button type="button" onclick="abrirMeta(${ano})" class="btn-card">Definir meta</button>`;
-return secStat('Meta de leitura · '+ano,corpo);
+if(!(meta>0))return `<div class="px-1"><button type="button" onclick="abrirMeta(${ano})" class="text-xs text-gray-500 underline underline-offset-4">Definir meta de leitura de ${ano}</button></div>`;
+const pc=Math.min(100,Math.round(n/meta*100)),bateu=n>=meta;
+return `<section class="stats-panel p-3 w-full"><button type="button" onclick="abrirMetaGrafico(${ano})" class="w-full text-left space-y-2" style="background:none;border:0;padding:0;display:block" aria-label="Ver gráfico da meta de ${ano}"><div class="flex items-center justify-between gap-3"><span class="stats-heading">Meta ${ano}</span><span class="text-xs text-gray-400 tabular-nums">${n} de ${meta} livros${bateu?' · batida':''} <span class="text-gray-600" aria-hidden="true">›</span></span></div><div class="stats-track" style="height:3px"><div class="h-full rounded-full" style="width:${pc}%;background:rgba(255,255,255,${bateu?.7:.45})"></div></div></button></section>`;
 }
 function htmlMetaInicio(){
-const a=new Date().getFullYear(),meta=metaAno(a);if(!(meta>0))return '';
-const n=lidosNoAno(a),pc=Math.min(100,Math.round(n/meta*100)),falta=Math.max(0,meta-n);
-return `<div onclick="abrirMeta(${a})" class="frosted-card relative p-4 w-full cursor-pointer shadow-2xl"><div class="flex items-center justify-between gap-3"><span class="text-[11px] text-gold-gradient font-bold uppercase tracking-widest">Meta ${a}</span><span class="text-xs text-gray-300 tabular-nums">${n} de ${meta} livros</span></div><div class="mt-3 h-1.5 rounded-full overflow-hidden" style="background:rgba(255,255,255,.1)"><div class="h-full rounded-full" style="width:${pc}%;background:linear-gradient(90deg,#FACC15,#FB923C)"></div></div><p class="text-[11px] mt-2 ${falta?'text-gray-400':'text-gold-400 font-semibold'}">${falta?'Faltam '+falta+(falta===1?' livro':' livros'):'Meta batida!'}</p></div>`;
+const a=new Date().getFullYear(),meta=metaAno(a);if(!(meta>0)||metaOculta(a))return '';
+const n=lidosNoAno(a),pc=Math.min(100,Math.round(n/meta*100)),bateu=n>=meta;
+return `<div onclick="abrirMetaGrafico(${a})" class="frosted-card relative px-4 py-3 w-full cursor-pointer shadow-2xl"><button type="button" onclick="event.stopPropagation();ocultarMetaInicio(${a})" class="card-min-btn card-min-abs" aria-label="Remover card da meta" title="Remover card"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="flex items-center justify-between gap-3 pr-8"><span class="text-[10px] text-gray-400 font-semibold uppercase tracking-widest">Meta ${a}</span><span class="text-xs text-gray-400 tabular-nums">${n} de ${meta}${bateu?' · batida':''}</span></div><div class="mt-2 rounded-full overflow-hidden" style="height:2px;background:rgba(255,255,255,.1)"><div class="h-full rounded-full" style="width:${pc}%;background:rgba(255,255,255,${bateu?.7:.45})"></div></div></div>`;
 }
+/* gráfico anual da meta: linha corrida (acumulado), gradiente, destaque de quando a meta foi batida */
+function cumulativoAno(ano){
+const por=Array(12).fill(0);
+biblioteca.forEach(l=>{if(statusDe(l)!=='lido')return;const p=parseData(l.data_fim);if(p&&p.a===ano)por[p.m-1]++});
+const hoje=new Date(),limite=ano===hoje.getFullYear()?hoje.getMonth():(ano>hoje.getFullYear()?-1:11);
+let acc=0;return por.map((n,i)=>{acc+=n;return i<=limite?acc:null});
+}
+function htmlGraficoMeta(ano){
+const meta=metaAno(ano),cum=cumulativoAno(ano);
+const W=320,H=176,ml=14,mr=14,mt=26,mb=26,pw=W-ml-mr,ph=H-mt-mb;
+const max=Math.max(meta,...cum.filter(v=>v!=null),1),ymax=max*1.12;
+const X=i=>ml+pw*i/11,Y=v=>mt+ph*(1-v/ymax),base=mt+ph;
+const pts=cum.map((v,i)=>v==null?null:[X(i),Y(v)]).filter(Boolean);
+const linha=pts.map((q,k)=>(k?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' ');
+const area=pts.length?linha+` L${pts[pts.length-1][0].toFixed(1)} ${base} L${pts[0][0].toFixed(1)} ${base} Z`:'';
+const ri=cum.findIndex(v=>v!=null&&v>=meta),yg=Y(meta);
+const abrev=MESES_RK.map(m=>m.slice(0,3));
+let svg=`<svg viewBox="0 0 ${W} ${H}" class="w-full" role="img" aria-label="Livros lidos acumulados em ${ano}, meta de ${meta}"><defs><linearGradient id="mgS" gradientUnits="userSpaceOnUse" x1="${ml}" y1="0" x2="${W-mr}" y2="0"><stop offset="0" stop-color="#FACC15"/><stop offset="1" stop-color="#FB923C"/></linearGradient><linearGradient id="mgA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FACC15" stop-opacity=".22"/><stop offset="1" stop-color="#FB923C" stop-opacity="0"/></linearGradient></defs>`;
+svg+=`<line x1="${ml}" y1="${base}" x2="${W-mr}" y2="${base}" stroke="rgba(255,255,255,.12)"/>`;
+svg+=`<line x1="${ml}" y1="${yg.toFixed(1)}" x2="${W-mr}" y2="${yg.toFixed(1)}" stroke="rgba(255,255,255,.32)" stroke-dasharray="4 4"/><text x="${W-mr}" y="${(yg-5).toFixed(1)}" text-anchor="end" font-size="9" fill="#9ca3af">meta ${meta}</text>`;
+if(area)svg+=`<path d="${area}" fill="url(#mgA)"/>`;
+if(linha)svg+=`<path d="${linha}" fill="none" stroke="url(#mgS)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+pts.forEach(q=>{svg+=`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="2" fill="#0b0b0d" stroke="url(#mgS)" stroke-width="1.5"/>`});
+if(ri>=0){
+const x=X(ri),y=Y(cum[ri]),ancora=x>W-90?'end':(x<70?'start':'middle');
+svg+=`<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x.toFixed(1)}" y2="${base}" stroke="#FACC15" stroke-opacity=".5" stroke-dasharray="2 3"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7" fill="#FACC15" fill-opacity=".18" stroke="#FACC15" stroke-width="1.5"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="#FACC15"/><text x="${x.toFixed(1)}" y="${Math.max(11,y-13).toFixed(1)}" text-anchor="${ancora}" font-size="10" font-weight="700" fill="#FACC15">Meta batida · ${abrev[ri].toLowerCase()}</text>`;
+}
+abrev.forEach((m,i)=>{svg+=`<text x="${X(i).toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="9" fill="${i===ri?'#FACC15':'#6b7280'}">${m}</text>`});
+return svg+'</svg>';
+}
+function abrirMetaGrafico(ano){
+const meta=metaAno(ano);if(!(meta>0))return abrirMeta(ano);
+const n=lidosNoAno(ano),cum=cumulativoAno(ano),ri=cum.findIndex(v=>v!=null&&v>=meta),falta=Math.max(0,meta-n);
+const resumo=ri>=0?`Meta batida em ${MESES_RK[ri].toLowerCase()} · ${n} de ${meta} livros`:`${n} de ${meta} livros · faltam ${falta}`;
+const oculta=metaOculta(ano)||ano!==new Date().getFullYear();
+$('meta-grafico-conteudo').innerHTML=`<div class="flex items-center justify-between"><h2 class="text-base font-bold text-white">Meta ${ano}</h2><button type="button" onclick="fecharMetaGrafico()" class="text-gray-400 hover:text-white p-1" aria-label="Fechar">✕</button></div><p class="text-sm text-gray-300">${resumo}</p>${htmlGraficoMeta(ano)}<div class="flex flex-wrap gap-2 pt-1"><button type="button" onclick="fecharMetaGrafico();abrirMeta(${ano})" class="btn-card">Editar meta</button>${ano===new Date().getFullYear()?`<button type="button" onclick="alternarMetaInicio(${ano})" class="btn-card">${metaOculta(ano)?'Mostrar no Início':'Remover do Início'}</button>`:''}</div>`;
+$('modal-meta-grafico').classList.remove('hidden');
+}
+function fecharMetaGrafico(){$('modal-meta-grafico').classList.add('hidden')}
 function secStat(t,corpo){return `<section class="stats-panel p-4 w-full space-y-3"><h3 class="stats-heading">${t}</h3>${corpo}</section>`}
 function htmlStats(lidos){
 const hoje=new Date(),aCur=hoje.getFullYear(),mCur=hoje.getMonth()+1;
@@ -3743,6 +3786,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (modalVisivel('modal-kindle')) { fecharKindle(); return true; }
     if (modalVisivel('modal-sub-backup')) { fecharSubMenuBackup(); return true; }
     if (modalVisivel('modal-meta')) { fecharMeta(); return true; }
+    if (modalVisivel('modal-meta-grafico')) { fecharMetaGrafico(); return true; }
     if (modalVisivel('modal-cloud')) { toggleModalCloud(); return true; }
     if (modalVisivel('modal-registro')) { toggleModalNovoRegistro(); return true; }
     if (modalVisivel('tela-escrevendo-livro')) { fecharModalEscrevendoLivro(); return true; }
